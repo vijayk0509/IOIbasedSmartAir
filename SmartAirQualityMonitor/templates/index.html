@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Air Quality Monitoring & Prediction System</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container">
+    <h1>🌫️ Smart Air Quality Monitoring & Prediction System</h1>
+    <p style="text-align:center;"><a href="/history" style="color:#38bdf8;">View Prediction History &rarr;</a></p>
+
+    <div class="grid">
+        <!-- Live IoT Section -->
+        <div class="card">
+            <h2>📡 Live Sensor Feed</h2>
+            <div id="liveReadings"></div>
+            <div class="aqi-box" id="liveAqiBox">
+                <span id="liveAqiValue">--</span>
+                <p id="liveCategory">Waiting for data...</p>
+            </div>
+            <canvas id="aqiChart" height="150"></canvas>
+        </div>
+
+        <!-- Manual Prediction Section -->
+        <div class="card">
+            <h2>🧮 Manual Prediction</h2>
+            <form id="predictForm">
+                <label>PM2.5 (µg/m³)</label>
+                <input type="number" step="0.01" id="pm25" required>
+                <label>PM10 (µg/m³)</label>
+                <input type="number" step="0.01" id="pm10" required>
+                <label>NO2 (ppb)</label>
+                <input type="number" step="0.01" id="no2" required>
+                <label>CO (ppm)</label>
+                <input type="number" step="0.01" id="co" required>
+                <label>Temperature (°C)</label>
+                <input type="number" step="0.01" id="temperature" required>
+                <label>Humidity (%)</label>
+                <input type="number" step="0.01" id="humidity" required>
+                <button type="submit">Predict AQI</button>
+            </form>
+            <div class="aqi-box" id="manualAqiBox">
+                <span id="manualAqiValue">--</span>
+                <p id="manualCategory"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const ctx = document.getElementById('aqiChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'AQI (live)', data: [], borderColor: '#3b82f6', tension: 0.3 }] },
+    options: { animation: false, scales: { y: { beginAtZero: true } } }
+});
+
+async function fetchLive() {
+    const res = await fetch('/api/live');
+    const data = await res.json();
+
+    document.getElementById('liveReadings').innerHTML = `
+        <p>PM2.5: ${data.pm25} | PM10: ${data.pm10}</p>
+        <p>NO2: ${data.no2} | CO: ${data.co}</p>
+        <p>Temp: ${data.temperature}°C | Humidity: ${data.humidity}%</p>
+    `;
+    document.getElementById('liveAqiValue').innerText = data.aqi;
+    document.getElementById('liveCategory').innerText = data.category;
+    document.getElementById('liveAqiBox').style.background = data.color;
+
+    const time = new Date().toLocaleTimeString();
+    chart.data.labels.push(time);
+    chart.data.datasets[0].data.push(data.aqi);
+    if (chart.data.labels.length > 15) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+    }
+    chart.update();
+}
+
+setInterval(fetchLive, 4000);
+fetchLive();
+
+document.getElementById('predictForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+        pm25: document.getElementById('pm25').value,
+        pm10: document.getElementById('pm10').value,
+        no2: document.getElementById('no2').value,
+        co: document.getElementById('co').value,
+        temperature: document.getElementById('temperature').value,
+        humidity: document.getElementById('humidity').value,
+    };
+    const res = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    document.getElementById('manualAqiValue').innerText = data.aqi;
+    document.getElementById('manualCategory').innerText = data.category;
+    document.getElementById('manualAqiBox').style.background = data.color;
+});
+</script>
+</body>
+</html>

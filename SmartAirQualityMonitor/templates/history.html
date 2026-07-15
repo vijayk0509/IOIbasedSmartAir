@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Prediction History</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>📜 Prediction History</h1>
+    <a href="/" style="color:#38bdf8;">&larr; Back to Dashboard</a>
+    <table style="width:100%; margin-top:20px; border-collapse: collapse;">
+        <thead>
+            <tr style="background:#1e293b;">
+                <th>Time</th><th>Source</th><th>PM2.5</th><th>PM10</th><th>NO2</th><th>CO</th><th>Temp</th><th>Humidity</th><th>AQI</th><th>Category</th>
+            </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+    </table>
+</div>
+<script>
+async function loadHistory() {
+    const res = await fetch('/api/history');
+    const rows = await res.json();
+    document.getElementById('historyBody').innerHTML = rows.map(r => `
+        <tr style="border-bottom:1px solid #334155;">
+            <td>${r.created_at}</td><td>${r.source}</td><td>${r.pm25}</td><td>${r.pm10}</td>
+            <td>${r.no2}</td><td>${r.co}</td><td>${r.temperature}</td><td>${r.humidity}</td>
+            <td>${r.aqi}</td><td>${r.category}</td>
+        </tr>
+    `).join('');
+}
+loadHistory();
+</script>
+</body>
+</html>
